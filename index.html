@@ -157,7 +157,7 @@
   .filter-btn[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 
   /* product cards */
-  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;align-items:stretch}
   @media(max-width:960px){ .grid{grid-template-columns:repeat(2,1fr)} }
   @media(max-width:600px){ .grid{grid-template-columns:1fr} }
   .card{
@@ -234,11 +234,18 @@
   }
   .card-body{padding:25px 25px 27px;display:flex;flex-direction:column;flex:1}
   .card-body h3{font-size:19.5px;font-weight:700}
-  .card-body .desc{color:var(--muted);font-size:15.5px;margin-top:7px;flex:1}
+  .card-body .desc{color:var(--muted);font-size:15.5px;margin-top:7px}
+  /* সব কার্ডে একই অ্যালাইন: বিবরণ ও ফিচার-তালিকার জায়গা নির্দিষ্ট,
+     আর মাঝের ফাঁকা জায়গাটা নিচের বাটন-অংশকে সব কার্ডে একই উচ্চতায় ঠেলে দেয় */
+  @media(min-width:601px){
+    .card-body .desc{min-height:calc(4 * 1.6em)}
+    .card-body .card-feats{min-height:calc(3 * 1.6em + 12px)}
+  }
+  .card-spacer{flex:1 1 auto;min-height:20px}
   .card-feats{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:6px;font-size:14.5px;font-weight:600;color:var(--muted)}
   .card-feats li{display:flex;gap:8px;align-items:flex-start}
   .card-feats svg{color:var(--accent);flex:none;margin-top:4px}
-  .card-foot{display:flex;align-items:center;gap:12px;margin-top:20px}
+  .card-foot{display:flex;align-items:center;gap:12px;margin-top:16px;min-height:52px}
   .price{line-height:1.25}
   .price b{font-family:"Sora",sans-serif;font-size:19px;display:block}
   .price span{font-size:12.5px;color:var(--muted);font-weight:600}
@@ -256,7 +263,7 @@
   .card-body h3 a{text-decoration:none}
   .card-body h3 a:hover{color:var(--brand)}
   .details-btn{
-    display:flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;
+    display:flex;align-items:center;justify-content:center;gap:8px;margin-top:0;
     border:1.5px solid var(--brand);border-radius:13px;padding:11px 16px;min-height:47px;
     font-weight:700;font-size:15.5px;text-decoration:none;color:var(--brand);background:var(--brand-soft);
   }
@@ -309,17 +316,17 @@
   @media(max-width:860px){ .rel-grid{grid-template-columns:repeat(2,1fr)} }
   @media(max-width:560px){ .rel-grid{grid-template-columns:1fr} }
   .rel-card{
-    background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden;
+    background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden;height:100%;
     text-decoration:none;display:flex;flex-direction:column;transition:transform .18s ease,box-shadow .18s ease;
   }
   .rel-card:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
   .rel-art{height:118px;display:grid;place-items:center;overflow:hidden;position:relative}
   .rel-art svg{width:78px;height:78px}
   .rel-art img{width:100%;height:100%;object-fit:cover;object-position:top left;display:block}
-  .rel-body{padding:15px 18px 17px;display:block;text-decoration:none;color:inherit}
+  .rel-body{padding:15px 18px 17px;display:flex;flex-direction:column;flex:1;text-decoration:none;color:inherit}
   .rel-body b{font-family:"Sora","Hind Siliguri",sans-serif;font-size:16.5px;display:block}
   .rel-body span{font-size:14px;color:var(--muted);font-weight:600;display:block;margin-top:3px}
-  .rel-body .rel-more{color:var(--brand);font-weight:700;margin-top:8px}
+  .rel-body .rel-more{color:var(--brand);font-weight:700;margin-top:auto;padding-top:8px}
   @media (prefers-color-scheme: dark){ .rel-body .rel-more{color:#c4b5fd} }
   @media (prefers-reduced-motion: reduce){ .rel-card{transition:none} .rel-card:hover{transform:none} }
 
@@ -874,12 +881,13 @@
       (p.bonus ? '<span class="card-free">FREE BONUS</span>' : (p.badge ? '<span class="card-free">' + p.badge + "</span>" : "")) +
       '<button class="art-zoom" type="button" aria-label="' + p.name + ' — পুরো ছবিটা বড় করে দেখুন">' + artHtml + ZOOM_HINT + "</button></div>" +
       '<div class="card-body"><h3><a href="' + detailHref + '">' + p.name + '</a></h3><p class="desc">' + p.desc + "</p>" +
-      '<ul class="card-feats">' + feats + "</ul>" + bonusHtml + plansHtml +
+      '<ul class="card-feats">' + feats + "</ul>" + bonusHtml + plansHtml + downloadHtml +
+      /* ফাঁকা জায়গা: কার্ড যত লম্বাই হোক, নিচের অংশ সব কার্ডে একই উচ্চতায় থাকবে */
+      '<div class="card-spacer" aria-hidden="true"></div>' +
       '<a class="details-btn" href="' + detailHref + '">বিস্তারিত দেখুন' +
       '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>' +
       '<div class="card-foot"><div class="price">' + priceHtml + "</div>" +
-      '<button class="buy-btn" type="button">' + WA_ICON + "Buy Now</button></div>" +
-      downloadHtml + "</div>";
+      '<button class="buy-btn" type="button">' + WA_ICON + "Buy Now</button></div></div>";
     card.querySelector(".buy-btn").addEventListener("click", function(){ openOrder(p); });
     /* ছবিতে ক্লিক = পুরো ছবি বড় করে */
     card.querySelector(".art-zoom").addEventListener("click", function(){ openLightbox(p); });
