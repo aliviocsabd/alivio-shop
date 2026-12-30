@@ -257,6 +257,26 @@
   }
   .filter-btn[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 
+  /* pagination: প্রতি পেজে ৯টি কার্ড, বাকিগুলো পরের পেজে */
+  #products{scroll-margin-top:92px}
+  .pagination{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;margin-top:42px}
+  .page-btn{
+    min-width:48px;min-height:48px;padding:10px 16px;border-radius:14px;
+    border:1.5px solid var(--line);background:var(--surface);color:var(--ink);
+    font-family:"Sora","Hind Siliguri",sans-serif;font-weight:800;font-size:16px;
+    display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    transition:border-color .15s ease,color .15s ease,filter .15s ease;
+  }
+  .page-btn:hover:not(:disabled){border-color:var(--brand);color:var(--brand)}
+  .page-btn[aria-current="page"]{
+    background:linear-gradient(135deg,#8b5cf6,#6c3df4);border-color:transparent;color:#fff;
+    box-shadow:0 12px 24px -12px rgba(108,61,244,.75);
+  }
+  .page-btn[aria-current="page"]:hover{color:#fff;filter:brightness(1.06)}
+  .page-btn:disabled{opacity:.42;cursor:not-allowed}
+  .page-ellipsis{color:var(--muted);font-weight:800;padding:0 2px}
+  .page-info{text-align:center;color:var(--muted);font-weight:600;font-size:15px;margin-top:14px}
+
   /* product cards */
   .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;align-items:stretch}
   @media(max-width:960px){ .grid{grid-template-columns:repeat(2,1fr)} }
@@ -828,7 +848,7 @@
     <div class="wrap">
       <div class="sec-head">
         <h2>আমাদের প্রোডাক্ট</h2>
-        <p>যেকোনো প্রোডাক্ট কার্ডে ক্লিক করলেই তার <strong>বিস্তারিত পেজ</strong> খুলবে, আর <strong>ছবিতে ক্লিক করলে পুরো ছবিটা</strong> বড় করে দেখা যাবে। সেখান থেকে, অথবা কার্ডের <strong>Buy Now</strong> থেকে, সরাসরি WhatsApp চ্যাট খুলবে প্রোডাক্টের নাম লেখা মেসেজসহ।</p>
+        <p>যেকোনো প্রোডাক্ট কার্ডে ক্লিক করলেই তার <strong>বিস্তারিত পেজ</strong> খুলবে, আর <strong>ছবিতে ক্লিক করলে পুরো ছবিটা</strong> বড় করে দেখা যাবে। সেখান থেকে, অথবা কার্ডের <strong>Buy Now</strong> থেকে, সরাসরি WhatsApp চ্যাট খুলবে প্রোডাক্টের নাম লেখা মেসেজসহ। প্রতি পেজে <strong>৯টি করে কার্ড</strong> থাকবে — বাকি প্রোডাক্টগুলো নিচের পেজ নম্বরে ক্লিক করে পরের পেজে দেখুন।</p>
       </div>
 
       <div class="filters" role="group" aria-label="প্রোডাক্টের ধরন বাছাই করুন">
@@ -840,6 +860,9 @@
       </div>
 
       <div class="grid" id="productGrid"><!-- cards rendered by script --></div>
+
+      <nav class="pagination" id="pagination" aria-label="প্রোডাক্টের পেজ বাছাই করুন"></nav>
+      <p class="page-info" id="pageInfo" aria-live="polite"></p>
     </div>
   </section>
 
@@ -1252,17 +1275,92 @@
     grid.appendChild(card);
   });
 
-  /* filters */
+  /* ============ filters + pagination (প্রতি পেজে ৯টি কার্ড) ============ */
+  var CARDS_PER_PAGE = 9;
+  var currentFilter = "all";
+  var currentPage = 1;
+  var paginationEl = document.getElementById("pagination");
+  var pageInfoEl = document.getElementById("pageInfo");
+
+  function toBn(n){
+    return String(n).replace(/\d/g, function(d){ return "০১২৩৪৫৬৭৮৯"[d]; });
+  }
+
+  function pageNumbers(totalPages){
+    /* পেজ অনেক হলে: ১ … ৪ ৫ ৬ … শেষ */
+    if (totalPages <= 7) {
+      var all = [];
+      for (var i = 1; i <= totalPages; i++) all.push(i);
+      return all;
+    }
+    var pages = [1];
+    var start = Math.max(2, currentPage - 1);
+    var end = Math.min(totalPages - 1, currentPage + 1);
+    if (start > 2) pages.push("…");
+    for (var j = start; j <= end; j++) pages.push(j);
+    if (end < totalPages - 1) pages.push("…");
+    pages.push(totalPages);
+    return pages;
+  }
+
+  function renderProducts(){
+    var cards = Array.prototype.slice.call(grid.querySelectorAll(".card"));
+    var matching = cards.filter(function(card){
+      return currentFilter === "all" || card.dataset.cat === currentFilter;
+    });
+    var totalPages = Math.max(1, Math.ceil(matching.length / CARDS_PER_PAGE));
+    if (currentPage > totalPages) currentPage = totalPages;
+    if (currentPage < 1) currentPage = 1;
+
+    var from = (currentPage - 1) * CARDS_PER_PAGE;
+    var visible = matching.slice(from, from + CARDS_PER_PAGE);
+    cards.forEach(function(card){ card.hidden = visible.indexOf(card) === -1; });
+
+    var html = '<button class="page-btn" type="button" data-page="' + (currentPage - 1) + '"' +
+      (currentPage === 1 ? " disabled" : "") + ' aria-label="আগের পেজ">' +
+      '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6 6.5 6 6.5"/></svg>আগের</button>';
+    pageNumbers(totalPages).forEach(function(p){
+      if (p === "…") { html += '<span class="page-ellipsis" aria-hidden="true">…</span>'; return; }
+      html += '<button class="page-btn" type="button" data-page="' + p + '"' +
+        (p === currentPage ? ' aria-current="page"' : "") +
+        ' aria-label="পেজ ' + toBn(p) + '">' + toBn(p) + "</button>";
+    });
+    html += '<button class="page-btn" type="button" data-page="' + (currentPage + 1) + '"' +
+      (currentPage === totalPages ? " disabled" : "") + ' aria-label="পরের পেজ">পরের' +
+      '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 5.5 6 6.5-6 6.5"/></svg></button>';
+    paginationEl.innerHTML = html;
+
+    pageInfoEl.textContent = matching.length
+      ? "পেজ " + toBn(currentPage) + " / " + toBn(totalPages) +
+        " · মোট " + toBn(matching.length) + "টি প্রোডাক্টের মধ্যে " +
+        toBn(from + 1) + "–" + toBn(from + visible.length) + "টি দেখানো হচ্ছে"
+      : "এই ধরনের কোনো প্রোডাক্ট এখনো নেই";
+  }
+
+  paginationEl.addEventListener("click", function(e){
+    var btn = e.target.closest(".page-btn");
+    if (!btn || btn.disabled) return;
+    var target = parseInt(btn.dataset.page, 10);
+    if (!target || target === currentPage) return;
+    currentPage = target;
+    renderProducts();
+    var currentBtn = paginationEl.querySelector('[aria-current="page"]');
+    if (currentBtn) currentBtn.focus({ preventScroll: true });
+    /* পেজ বদলালেই সঙ্গে সঙ্গে প্রোডাক্ট সেকশনের ওপরে — লম্বা smooth scroll নয় */
+    document.getElementById("products").scrollIntoView({ behavior: "instant", block: "start" });
+  });
+
   document.querySelectorAll(".filter-btn").forEach(function(btn){
     btn.addEventListener("click", function(){
       document.querySelectorAll(".filter-btn").forEach(function(b){ b.setAttribute("aria-pressed","false"); });
       btn.setAttribute("aria-pressed","true");
-      var f = btn.dataset.filter;
-      document.querySelectorAll(".card").forEach(function(card){
-        card.hidden = !(f === "all" || card.dataset.cat === f);
-      });
+      currentFilter = btn.dataset.filter;
+      currentPage = 1; /* ধরন বদলালেই সেই ধরনের প্রথম পেজ থেকে শুরু */
+      renderProducts();
     });
   });
+
+  renderProducts();
 
   /* ============ order sheet ============ */
   var overlay = document.getElementById("overlay");
